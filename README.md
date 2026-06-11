@@ -10,7 +10,7 @@ Optional prepared custom domain:
 
 - `https://one-more-floor.js.org/`
 
-The JS.ORG domain is prepared with `CNAME`, metadata, `robots.txt`, and `sitemap.xml`, but it will only work after JS.ORG approves the subdomain and DNS is active.
+The JS.ORG domain is prepared in documentation and metadata, but it will only work after JS.ORG approves the subdomain and DNS is active. The deployable custom-domain file is currently stored as `CNAME.jsorg` instead of root `CNAME` because enabling root `CNAME` before JS.ORG approval makes GitHub Pages redirect the working project URL to an inactive domain.
 
 ## Play
 
@@ -69,7 +69,7 @@ You can also open `index.html` directly in a modern browser, but the local serve
 - `game.js` - Canvas game logic
 - `404.html` - themed GitHub Pages fallback
 - `.nojekyll` - disables Jekyll processing
-- `CNAME` - prepared JS.ORG custom domain target
+- `CNAME.jsorg` - prepared JS.ORG custom domain target; rename to `CNAME` only after approval
 - `robots.txt` and `sitemap.xml` - crawler hints
 - `preview.svg` - local social preview image
 - `DEPLOY.md` - deployment guide
@@ -77,7 +77,7 @@ You can also open `index.html` directly in a modern browser, but the local serve
 ## Known limitations
 
 - Daily mode is local-date based rather than server synchronized.
-- The optional JS.ORG domain is not live until the JS.ORG pull request is approved.
+- The optional JS.ORG domain is not live until the JS.ORG pull request is approved. Keep `CNAME.jsorg` renamed as `CNAME` only once the subdomain is active.
 - The game uses procedural Canvas shapes rather than sprite art.
 - Very high floors are intentionally intense, though hazard placement and Chaser navigation are designed to stay fair.
 

@@ -22,6 +22,8 @@ https://one-more-floor.js.org/
 
 Do not claim the JS.ORG domain is live until JS.ORG approves the subdomain and DNS is active.
 
+Important current choice: the project keeps `CNAME.jsorg` instead of a root `CNAME` file so the primary GitHub Pages URL stays functional before JS.ORG approval. During testing, a root `CNAME` caused GitHub Pages to redirect `https://javiersanchz.github.io/one-more-floor/` to the inactive JS.ORG domain.
+
 ## Local QA before deploy
 
 Run:
@@ -102,13 +104,22 @@ Then rerun the repository and Pages commands.
 This project includes:
 
 ```text
-CNAME
+CNAME.jsorg
 ```
 
 with exactly:
 
 ```text
 one-more-floor.js.org
+```
+
+After JS.ORG approval, rename it:
+
+```bash
+mv CNAME.jsorg CNAME
+git add CNAME CNAME.jsorg
+git commit -m "Enable JS.ORG custom domain"
+git push
 ```
 
 JS.ORG requires a pull request to the `js-org/js.org` repository to request the subdomain. Do not submit that pull request unless you explicitly decide to do it later.
@@ -119,7 +130,7 @@ Until JS.ORG approval is merged and DNS is active, use:
 https://javiersanchz.github.io/one-more-floor/
 ```
 
-Important tradeoff: the `CNAME` file prepares GitHub Pages for the custom domain. If GitHub Pages warns that the custom domain is not configured yet, keep using the GitHub Pages URL until the JS.ORG process is complete.
+Important tradeoff: a root `CNAME` file prepares GitHub Pages for the custom domain, but it can redirect the working GitHub Pages project URL to the custom domain before JS.ORG is live. Keep `CNAME.jsorg` as the prepared file until the JS.ORG process is complete.
 
 ## Static hosting alternatives
 
