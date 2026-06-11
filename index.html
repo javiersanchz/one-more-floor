@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#050712">
+    <meta name="description" content="ONE MORE FLOOR is a fast neon arcade roguelite. Climb procedural floors, dodge smarter enemies, grab upgrades, and chase one more run in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ONE MORE FLOOR">
+    <meta property="og:description" content="Climb. Dash. Survive. One more floor. A fast neon arcade roguelite playable instantly in the browser.">
+    <meta property="og:url" content="https://one-more-floor.js.org/">
+    <meta property="og:image" content="https://one-more-floor.js.org/preview.svg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ONE MORE FLOOR">
+    <meta name="twitter:description" content="A fast neon arcade roguelite with procedural floors, daily seeds, upgrades, and smarter enemies.">
+    <meta name="twitter:image" content="https://one-more-floor.js.org/preview.svg">
+    <link rel="canonical" href="https://one-more-floor.js.org/">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050712'/%3E%3Cpath d='M32 6 56 32 32 58 8 32Z' fill='none' stroke='%2336f5ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23ff3df2'/%3E%3C/svg%3E">
+    <title>ONE MORE FLOOR - Neon Arcade Roguelite</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body class="site-page">
+    <canvas id="landingCanvas" aria-hidden="true"></canvas>
+    <header class="site-header" aria-label="Primary navigation">
+      <a class="brand-mark" href="index.html" aria-label="ONE MORE FLOOR home">
+        <span></span>
+        ONE MORE FLOOR
+      </a>
+      <nav class="site-nav">
+        <a href="#how">How to Play</a>
+        <a href="#tower">Tower</a>
+        <a href="#daily">Daily</a>
+        <a class="nav-play" href="play.html">Play</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero-section">
+        <div class="hero-copy">
+          <p class="eyebrow">Fast arcade roguelite. No install.</p>
+          <h1>ONE MORE FLOOR</h1>
+          <p class="hero-tagline">Climb. Dash. Survive. One more floor.</p>
+          <p class="lead">Enter an endless neon tower of compact arenas, smarter enemies, procedural hazards, energy shards, and upgrades after every floor.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="play.html">Play Now</a>
+            <a class="btn" href="play.html?mode=daily">Daily Run</a>
+            <a class="text-link" href="play.html?mode=practice">Practice Mode</a>
+          </div>
+          <div class="hero-facts" aria-label="Game highlights">
+            <span>Keyboard + mobile</span>
+            <span>Daily seed challenge</span>
+            <span>Static browser play</span>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="tower-card">
+            <div class="mini-hud"><span>FLOOR 05</span><span>COMBO x8</span></div>
+            <div class="mini-arena">
+              <i class="mini-player"></i>
+              <i class="mini-shard s1"></i>
+              <i class="mini-shard s2"></i>
+              <i class="mini-shard s3"></i>
+              <i class="mini-enemy e1"></i>
+              <i class="mini-enemy e2"></i>
+              <i class="mini-wall w1"></i>
+              <i class="mini-wall w2"></i>
+              <i class="mini-portal"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="content-band">
+        <div class="section-heading">
+          <p class="eyebrow">How to Play</p>
+          <h2>Short floors. Sharp decisions.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="card-index">01</span>
+            <h3>Survive the timer</h3>
+            <p>Dodge hunters, lasers, bombs, and orbiting threats until the portal tears open.</p>
+          </article>
+          <article class="feature-card">
+            <span class="card-index">02</span>
+            <h3>Chain shards</h3>
+            <p>Collect fast to build combo pressure and squeeze more score out of every floor.</p>
+          </article>
+          <article class="feature-card">
+            <span class="card-index">03</span>
+            <h3>Choose upgrades</h3>
+            <p>Pick from common, rare, and epic upgrades after each clear to bend the run your way.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="tower" class="split-section">
+        <div>
+          <p class="eyebrow">Survive the Tower</p>
+          <h2>Procedural neon arenas built for one more attempt.</h2>
+          <p>Every floor reshuffles walls, shards, hazards, and portal placement. Milestone floors every five levels glow harder and pay better.</p>
+        </div>
+        <div class="stat-stack">
+          <div><strong>25-35s</strong><span>compact arena rounds</span></div>
+          <div><strong>5+</strong><span>enemy and hazard types</span></div>
+          <div><strong>12+</strong><span>upgrade paths</span></div>
+        </div>
+      </section>
+
+      <section class="content-band">
+        <div class="section-heading">
+          <p class="eyebrow">Enemies & Hazards</p>
+          <h2>Smarter pressure, fairer traps.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card hot">
+            <h3>Pathfinding Chasers</h3>
+            <p>Enemy hunters now navigate around walls instead of getting stuck behind geometry.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Readable hazards</h3>
+            <p>Laser gates and spinner orbits validate placement to avoid unfair wall clipping.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Bomb nodes</h3>
+            <p>Warning rings give you a heartbeat to dash out before the arena blooms orange.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="split-section">
+        <div>
+          <p class="eyebrow">Upgrade Your Run</p>
+          <h2>Pick one card. Change the next floor.</h2>
+          <p>Move faster, dash farther, magnetize shards, stretch combo windows, shield new floors, or chase a rare scoring engine.</p>
+        </div>
+        <div class="rarity-stack" aria-label="Upgrade rarities">
+          <span class="rarity">Common</span>
+          <span class="rarity rare">Rare</span>
+          <span class="rarity epic">Epic</span>
+        </div>
+      </section>
+
+      <section id="daily" class="content-band daily-band">
+        <div class="section-heading">
+          <p class="eyebrow">Daily Challenge</p>
+          <h2>Same tower. Same date. Cleaner bragging rights.</h2>
+          <p>Daily mode uses the current date as its seed, so everyone gets a comparable tower without needing a download, account, or install.</p>
+        </div>
+        <a class="btn primary" href="play.html?mode=daily">Run Today's Seed</a>
+      </section>
+
+      <section class="content-band">
+        <div class="section-heading">
+          <p class="eyebrow">Instant Browser Play</p>
+          <h2>Static, fast, and ready for GitHub Pages.</h2>
+          <p>ONE MORE FLOOR runs fully in the browser with Canvas, CSS, JavaScript, localStorage, and WebAudio. No external assets. No trackers. No build step.</p>
+        </div>
+      </section>
+
+      <section class="final-cta">
+        <p class="eyebrow">The portal is open</p>
+        <h2>Climb until the tower says no.</h2>
+        <div class="hero-actions">
+          <a class="btn primary" href="play.html">Play Now</a>
+          <a class="btn" href="play.html?mode=practice">Practice First</a>
+        </div>
+        <p class="hint">Fallback public URL: https://javiersanchz.github.io/one-more-floor/</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>ONE MORE FLOOR</span>
+      <span>Playable locally and on GitHub Pages.</span>
+    </footer>
+  </body>
+</html>
