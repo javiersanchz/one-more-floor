@@ -45,9 +45,12 @@ Check:
 - Normal mode loads at `/play.html?mode=normal`
 - Daily mode loads at `/play.html?mode=daily`
 - Practice mode loads at `/play.html?mode=practice`
+- Live metadata uses `https://javiersanchz.github.io/one-more-floor/`
+- `preview.png` loads and is used by Open Graph/Twitter tags
 - `404.html` uses relative links
 - No console errors
 - Mobile viewport shows compact HUD and touch controls
+- Fullscreen button, pause, restart, upgrades, localStorage settings, and Daily copy result still work
 
 ## GitHub Pages setup
 

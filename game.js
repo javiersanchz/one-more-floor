@@ -531,6 +531,20 @@
       setTimeout(() => this.tone(540, 0.16, "triangle", 0.035, 1080), 70);
     }
 
+    click() {
+      this.tone(520, 0.045, "triangle", 0.025, 760);
+    }
+
+    combo(power = 1) {
+      const lift = clamp(power, 1, 16) * 18;
+      this.tone(840 + lift, 0.08, "triangle", 0.04, 1260 + lift);
+      setTimeout(() => this.tone(1040 + lift, 0.07, "sine", 0.028, 1540 + lift), 45);
+    }
+
+    warning() {
+      this.tone(240, 0.06, "square", 0.018, 180);
+    }
+
     gameOver() {
       this.tone(260, 0.2, "sawtooth", 0.045, 130);
       setTimeout(() => this.tone(170, 0.22, "sawtooth", 0.04, 85), 120);
@@ -673,7 +687,8 @@
     }
 
     updateStickVisual(x, y) {
-      const radius = 38;
+      const width = this.stickBase.getBoundingClientRect().width || 126;
+      const radius = Math.max(20, width * 0.31);
       this.stickKnob.style.transform = `translate(calc(-50% + ${x * radius}px), calc(-50% + ${y * radius}px))`;
     }
   }
@@ -687,6 +702,7 @@
       this.game = game;
       this.particles = [];
       this.texts = [];
+      this.rings = [];
     }
 
     densityMultiplier() {
@@ -735,6 +751,17 @@
       this.texts.push({ text, x, y, vy: -32, life: 0.85, maxLife: 0.85, color });
     }
 
+    ring(x, y, color, radius = 54) {
+      this.rings.push({
+        x,
+        y,
+        radius,
+        life: 0.5,
+        maxLife: 0.5,
+        color
+      });
+    }
+
     update(dt) {
       for (const p of this.particles) {
         p.x += p.vx * dt;
@@ -750,6 +777,11 @@
         t.life -= dt;
       }
       this.texts = this.texts.filter((t) => t.life > 0);
+
+      for (const r of this.rings) {
+        r.life -= dt;
+      }
+      this.rings = this.rings.filter((r) => r.life > 0);
     }
 
     draw(ctx) {
@@ -758,6 +790,21 @@
       for (const p of this.particles) {
         const a = clamp(p.life / p.maxLife, 0, 1);
         drawGlowCircle(ctx, p.x, p.y, p.size, p.color, 12, a);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const r of this.rings) {
+        const p = 1 - clamp(r.life / r.maxLife, 0, 1);
+        ctx.globalAlpha = (1 - p) * 0.72;
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = r.color;
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, lerp(r.radius * 0.35, r.radius, p), 0, TAU);
+        ctx.stroke();
       }
       ctx.restore();
 
@@ -818,6 +865,30 @@
     return { hitX, hitY };
   }
 
+  function steerAroundObstacles(entity, desired, floor, radius) {
+    let steerX = desired.x;
+    let steerY = desired.y;
+    const sense = radius + 34;
+
+    for (const rect of floor.obstacles) {
+      const nx = clamp(entity.x, rect.x, rect.x + rect.w);
+      const ny = clamp(entity.y, rect.y, rect.y + rect.h);
+      const dx = entity.x - nx;
+      const dy = entity.y - ny;
+      const d = Math.max(0.001, Math.hypot(dx, dy));
+      if (d >= sense) continue;
+      const push = (1 - d / sense) * 0.85;
+      steerX += (dx / d) * push;
+      steerY += (dy / d) * push;
+    }
+
+    if (entity.x - radius < floor.arena.x + 26) steerX += 0.45;
+    if (entity.x + radius > floor.arena.x + floor.arena.w - 26) steerX -= 0.45;
+    if (entity.y - radius < floor.arena.y + 26) steerY += 0.45;
+    if (entity.y + radius > floor.arena.y + floor.arena.h - 26) steerY -= 0.45;
+    return normalize(steerX, steerY);
+  }
+
   // ============================================================
   // Player
   // ============================================================
@@ -827,6 +898,8 @@
       this.game = game;
       this.x = 0;
       this.y = 0;
+      this.vx = 0;
+      this.vy = 0;
       this.radius = 14;
       this.hp = 3;
       this.maxHealth = 3;
@@ -841,7 +914,7 @@
     }
 
     get hitRadius() {
-      return this.radius * this.game.stats.hitboxScale;
+      return this.radius;
     }
 
     resetForRun(spawn) {
@@ -860,7 +933,9 @@
       this.dashCooldownTimer = 0;
       this.invulnTimer = 0.8;
       this.hitFlash = 0;
-      this.shield = this.game.stats.floorShield;
+      this.shield = 0;
+      this.vx = 0;
+      this.vy = 0;
     }
 
     update(dt, floor, input) {
@@ -895,7 +970,11 @@
         this.game.particles.trail(this.x, this.y, COLORS.cyan, 2);
       }
 
+      const beforeX = this.x;
+      const beforeY = this.y;
       moveCircleInFloor(this, this.hitRadius, vx * dt, vy * dt, floor);
+      this.vx = dt > 0 ? (this.x - beforeX) / dt : 0;
+      this.vy = dt > 0 ? (this.y - beforeY) / dt : 0;
     }
 
     canBeHit() {
@@ -917,8 +996,9 @@
       }
 
       this.hp -= 1;
-      this.invulnTimer = this.game.stats.invulnTime;
+      this.invulnTimer = 0.95;
       this.hitFlash = 0.26;
+      this.game.floorHits += 1;
       this.game.comboTimer = 0;
       this.game.particles.burst(this.x, this.y, COLORS.red, 24, 230, 3.5);
       this.game.audio.hit();
@@ -1025,8 +1105,15 @@
     update(dt, game, floor) {
       this.updateWarmup(dt);
       if (this.warmup > 0) return;
-      const speed = this.speed * (1 - game.stats.enemySlow);
-      const playerPoint = { x: game.player.x, y: game.player.y };
+      const speed = this.speed * game.enemySpeedFactor() * (1 + game.stats.chaserAggro);
+      const lead = game.chaserPredictionLead();
+      const predicted = {
+        x: clamp(game.player.x + game.player.vx * lead, floor.arena.x + this.radius, floor.arena.x + floor.arena.w - this.radius),
+        y: clamp(game.player.y + game.player.vy * lead, floor.arena.y + this.radius, floor.arena.y + floor.arena.h - this.radius)
+      };
+      const playerPoint = circleIntersectsAnyRect(predicted.x, predicted.y, this.radius, floor.obstacles)
+        ? { x: game.player.x, y: game.player.y }
+        : predicted;
 
       if (hasLineOfSight(this, playerPoint, floor.obstacles, this.radius * 0.75)) {
         this.path = [];
@@ -1054,13 +1141,14 @@
     }
 
     moveToward(target, speed, dt, floor) {
-      const toTarget = normalize(target.x - this.x, target.y - this.y);
+      const rawTarget = normalize(target.x - this.x, target.y - this.y);
+      const toTarget = steerAroundObstacles(this, rawTarget, floor, this.radius);
       const beforeX = this.x;
       const beforeY = this.y;
       const result = moveCircleInFloor(this, this.radius, toTarget.x * speed * dt, toTarget.y * speed * dt, floor);
 
       if (result.hitX && result.hitY) {
-        const side = normalize(-toTarget.y, toTarget.x);
+        const side = normalize(-rawTarget.y, rawTarget.x);
         const slide = moveCircleInFloor(this, this.radius, side.x * speed * 0.52 * dt, side.y * speed * 0.52 * dt, floor);
         if (slide.hitX && slide.hitY) {
           moveCircleInFloor(this, this.radius, -side.x * speed * 0.52 * dt, -side.y * speed * 0.52 * dt, floor);
@@ -1072,6 +1160,8 @@
       if (this.stuckTimer > 0.42) {
         this.pathTimer = 0;
         this.pathIndex = Math.min(this.pathIndex + 1, this.path.length);
+        const escape = normalize(-(target.y - this.y), target.x - this.x);
+        moveCircleInFloor(this, this.radius, escape.x * speed * 0.18 * dt, escape.y * speed * 0.18 * dt, floor);
         this.stuckTimer = 0;
       }
     }
@@ -1105,8 +1195,8 @@
     update(dt, game, floor) {
       this.updateWarmup(dt);
       if (this.warmup > 0) return;
-      const slow = 1 - game.stats.enemySlow;
-      const result = moveCircleInFloor(this, this.radius, this.vx * slow * dt, this.vy * slow * dt, floor);
+      const speedFactor = game.enemySpeedFactor();
+      const result = moveCircleInFloor(this, this.radius, this.vx * speedFactor * dt, this.vy * speedFactor * dt, floor);
       if (result.hitX) this.vx *= -1;
       if (result.hitY) this.vy *= -1;
     }
@@ -1147,8 +1237,8 @@
 
     update(dt, game) {
       this.updateWarmup(dt);
-      const slow = 1 - game.stats.enemySlow;
-      if (this.warmup <= 0) this.angle += this.angularSpeed * slow * dt;
+      const speedFactor = game.hazardSpeedFactor();
+      if (this.warmup <= 0) this.angle += this.angularSpeed * speedFactor * dt;
       this.x = this.cx + Math.cos(this.angle) * this.orbit;
       this.y = this.cy + Math.sin(this.angle) * this.orbit;
     }
@@ -1186,23 +1276,24 @@
       this.radius = 8;
     }
 
-    isActive() {
+    isActive(game = null) {
       if (this.warmup > 0) return false;
-      return this.t % this.cycle < this.activeTime;
+      const extraActive = game ? Math.min(0.36, game.floorNumber * 0.006 + game.stats.hazardIntensity * 0.42) : 0;
+      return this.t % this.cycle < Math.min(this.cycle * 0.76, this.activeTime + extraActive);
     }
 
     update(dt, game) {
       this.updateWarmup(dt);
-      this.t += dt * (1 + Math.min(0.35, game.floorNumber * 0.008));
+      this.t += dt * game.hazardSpeedFactor();
     }
 
-    collides(player) {
-      if (!this.isActive()) return false;
+    collides(player, game = null) {
+      if (!this.isActive(game)) return false;
       return pointToSegmentDistance(player.x, player.y, this.ax, this.ay, this.bx, this.by) <= player.hitRadius + 7;
     }
 
-    draw(ctx, time) {
-      const active = this.isActive();
+    draw(ctx, time, game = null) {
+      const active = this.isActive(game);
       this.drawSpawnWarning(ctx, time, COLORS.cyan);
       ctx.save();
       ctx.lineCap = "round";
@@ -1245,34 +1336,41 @@
       this.t = phase;
     }
 
-    state() {
+    warningDuration(game = null) {
+      const pressure = game ? game.floorNumber * 0.011 + game.stats.bombIntensity * 0.22 + game.stats.hazardIntensity * 0.08 : 0;
+      return clamp(this.warningTime - pressure, 0.42, this.warningTime);
+    }
+
+    state(game = null) {
       if (this.warmup > 0) return "warmup";
       const local = this.t % this.cycle;
+      const warningTime = this.warningDuration(game);
       if (local > this.cycle - this.explodeTime) return "explode";
-      if (local > this.cycle - this.explodeTime - this.warningTime) return "warn";
+      if (local > this.cycle - this.explodeTime - warningTime) return "warn";
       return "idle";
     }
 
     update(dt, game) {
       this.updateWarmup(dt);
-      this.t += dt * (1 + game.floorNumber * 0.004);
+      this.t += dt * game.hazardSpeedFactor();
     }
 
-    collides(player) {
-      if (this.state() !== "explode") return false;
+    collides(player, game = null) {
+      if (this.state(game) !== "explode") return false;
       return distSq(this.x, this.y, player.x, player.y) <= sqr(this.blastRadius + player.hitRadius);
     }
 
-    draw(ctx, time) {
-      const state = this.state();
+    draw(ctx, time, game = null) {
+      const state = this.state(game);
       this.drawSpawnWarning(ctx, time, COLORS.yellow);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
 
       if (state === "warn") {
         const local = this.t % this.cycle;
-        const start = this.cycle - this.explodeTime - this.warningTime;
-        const progress = clamp((local - start) / this.warningTime, 0, 1);
+        const warningTime = this.warningDuration(game);
+        const start = this.cycle - this.explodeTime - warningTime;
+        const progress = clamp((local - start) / warningTime, 0, 1);
         ctx.globalAlpha = 0.22 + progress * 0.38;
         ctx.strokeStyle = COLORS.yellow;
         ctx.lineWidth = 3;
@@ -1319,7 +1417,7 @@
       let layout = null;
 
       for (let attempt = 0; attempt < 90; attempt += 1) {
-        layout = this.createLayoutAttempt(floorNumber, rng, attempt);
+        layout = this.createLayoutAttempt(floorNumber, rng, attempt, stats);
         if (this.isReachable(layout.spawn, layout.portal, layout.obstacles)) break;
       }
 
@@ -1327,10 +1425,15 @@
         layout.obstacles.pop();
       }
 
+      const duration = clamp(
+        31 - Math.min(7.5, floorNumber * 0.18 + stats.runPressure * 0.08) - stats.portalFast,
+        19,
+        32
+      );
       const floor = {
         number: floorNumber,
         milestone: floorNumber % 5 === 0,
-        rewardMultiplier: floorNumber % 5 === 0 ? 1.65 : 1,
+        rewardMultiplier: (floorNumber % 5 === 0 ? 1.65 : 1) + (floorNumber % 5 === 0 ? stats.milestoneReward : 0),
         arena: { ...this.arena },
         spawn: layout.spawn,
         portal: { ...layout.portal, r: 28, open: false, justOpened: false },
@@ -1338,16 +1441,17 @@
         navGrid: buildNavigationGrid(this.arena, layout.obstacles),
         shards: [],
         enemies: [],
-        duration: clamp(28 + floorNumber * 0.33 - stats.portalFast, 20, 35),
-        timer: clamp(28 + floorNumber * 0.33 - stats.portalFast, 20, 35)
+        allShardsBeforeOpen: false,
+        duration,
+        timer: duration
       };
 
-      this.placeShards(floor, rng, floorNumber);
-      this.placeEnemies(floor, rng, floorNumber);
+      this.placeShards(floor, rng, floorNumber, stats);
+      this.placeEnemies(floor, rng, floorNumber, stats);
       return floor;
     }
 
-    createLayoutAttempt(floorNumber, rng, attempt) {
+    createLayoutAttempt(floorNumber, rng, attempt, stats) {
       const arena = this.arena;
       const spawn = {
         x: arena.x + 76,
@@ -1358,7 +1462,7 @@
         y: arena.y + arena.h * rng.range(0.22, 0.78)
       };
       const obstacles = [];
-      const target = clamp(Math.floor(2 + floorNumber * 0.62), 2, 11);
+      const target = clamp(Math.floor(2 + floorNumber * 0.62 + stats.hazardIntensity * 3.5 + stats.runPressure * 0.08), 2, 13);
       let tries = 0;
 
       while (obstacles.length < target && tries < 220) {
@@ -1457,15 +1561,32 @@
       for (let i = 0; i < 160; i += 1) {
         const x = rng.range(arena.x + margin, arena.x + arena.w - margin);
         const y = rng.range(arena.y + margin, arena.y + arena.h - margin);
-        if (circleIntersectsAnyRect(x, y, margin, floor.obstacles)) continue;
-        if (avoidSpawn && distSq(x, y, floor.spawn.x, floor.spawn.y) < sqr(118)) continue;
-        if (distSq(x, y, floor.portal.x, floor.portal.y) < sqr(66)) continue;
+        if (!this.isPointSafeForEnemy(floor, x, y, margin, avoidSpawn)) continue;
         return { x, y };
+      }
+      if (floor.navGrid) {
+        const fallback = [];
+        for (let r = 0; r < floor.navGrid.rows; r += 1) {
+          for (let c = 0; c < floor.navGrid.cols; c += 1) {
+            if (!isWalkableCell(floor.navGrid, c, r)) continue;
+            const p = navCellCenter({ c, r }, floor.navGrid);
+            if (this.isPointSafeForEnemy(floor, p.x, p.y, margin, avoidSpawn)) fallback.push(p);
+          }
+        }
+        if (fallback.length) return rng.pick(fallback);
       }
       return {
         x: arena.x + arena.w * 0.5,
         y: arena.y + arena.h * 0.5
       };
+    }
+
+    isPointSafeForEnemy(floor, x, y, radius, avoidSpawn = true) {
+      if (!circleInsideRectBounds(x, y, radius, floor.arena)) return false;
+      if (circleIntersectsAnyRect(x, y, radius, floor.obstacles)) return false;
+      if (avoidSpawn && distSq(x, y, floor.spawn.x, floor.spawn.y) < sqr(118)) return false;
+      if (distSq(x, y, floor.portal.x, floor.portal.y) < sqr(66)) return false;
+      return true;
     }
 
     isSpinnerPlacementSafe(floor, cx, cy, orbit, radius) {
@@ -1546,9 +1667,9 @@
       return new BombNode(p.x, p.y, floorNumber, rng.range(0, 2));
     }
 
-    placeShards(floor, rng, floorNumber) {
-      const count = clamp(Math.floor(8 + floorNumber * 1.05) + (floor.milestone ? 3 : 0), 8, 28);
-      const valueMultiplier = floor.milestone ? 1.35 : 1;
+    placeShards(floor, rng, floorNumber, stats) {
+      const count = clamp(Math.floor(8 + floorNumber * 1.05) + (floor.milestone ? 3 : 0) + stats.extraShards, 8, 34);
+      const valueMultiplier = (floor.milestone ? 1.35 : 1) * (1 + stats.shardValueBoost);
       for (let i = 0; i < count; i += 1) {
         const p = this.randomFreePoint(floor, rng, 18, false);
         floor.shards.push({
@@ -1564,12 +1685,15 @@
       }
     }
 
-    placeEnemies(floor, rng, floorNumber) {
-      const count = clamp(Math.floor(1.8 + floorNumber * 0.58), 2, 15);
+    placeEnemies(floor, rng, floorNumber, stats) {
+      const count = clamp(Math.floor(1.8 + floorNumber * 0.58 + stats.hazardIntensity * 4 + stats.runPressure * 0.06), 2, 18);
       const typePool = ["chaser", "drifter"];
       if (floorNumber >= 2) typePool.push("spinner");
       if (floorNumber >= 3) typePool.push("laser");
       if (floorNumber >= 4) typePool.push("bomb");
+      if (floorNumber >= 8 || stats.chaserAggro > 0.08) typePool.push("chaser");
+      if (floorNumber >= 10 || stats.hazardIntensity > 0.14) typePool.push("laser", "bomb");
+      if (floor.milestone) typePool.push("spinner", "bomb");
 
       for (let i = 0; i < count; i += 1) {
         let type = rng.pick(typePool);
@@ -1601,168 +1725,187 @@
 
   const UPGRADE_DEFS = [
     {
-      id: "maxHealth",
-      title: "Max Health +1",
-      description: "Increase maximum health and gain one health now.",
+      id: "strideCircuit",
+      title: "Stride Circuit",
+      rarity: "common",
+      description: "Move faster, but the tower raises enemy pace.",
       apply(game) {
-        game.stats.maxHealth += 1;
-        game.player.maxHealth = game.stats.maxHealth;
-        game.player.hp = Math.min(game.stats.maxHealth, game.player.hp + 1);
+        game.stats.moveSpeed += 22;
+        game.stats.enemyHaste += 0.025;
       }
     },
     {
-      id: "heal",
-      title: "Heal 1",
-      description: "Recover one health immediately.",
+      id: "dashOverdrive",
+      title: "Dash Overdrive",
+      rarity: "common",
+      description: "Dash recharges sooner while bomb timing tightens.",
       canOffer(game) {
-        return game.player.hp < game.stats.maxHealth;
+        return game.stats.dashCooldown > 0.54;
       },
       apply(game) {
-        game.player.hp = Math.min(game.stats.maxHealth, game.player.hp + 1);
+        game.stats.dashCooldown = Math.max(0.52, game.stats.dashCooldown - 0.1);
+        game.stats.bombIntensity += 0.045;
       }
     },
     {
-      id: "moveSpeed",
-      title: "Move Speed +",
-      description: "Move faster on every floor.",
-      apply(game) {
-        game.stats.moveSpeed += 18;
-      }
-    },
-    {
-      id: "dashCooldown",
-      title: "Dash Cooldown -",
-      description: "Dash recharges more quickly.",
+      id: "longDashDebt",
+      title: "Long Dash Debt",
+      rarity: "common",
+      description: "Dash farther and score more, but combos decay faster.",
       canOffer(game) {
-        return game.stats.dashCooldown > 0.48;
+        return game.stats.comboWindow > 0.86;
       },
-      apply(game) {
-        game.stats.dashCooldown = Math.max(0.46, game.stats.dashCooldown - 0.11);
-      }
-    },
-    {
-      id: "dashDistance",
-      title: "Dash Distance +",
-      description: "Dash farther and cut through danger more cleanly.",
       apply(game) {
         game.stats.dashDistance += 1;
+        game.stats.scoreBoost += 0.06;
+        game.stats.comboWindow = Math.max(0.82, game.stats.comboWindow - 0.08);
       }
     },
     {
-      id: "magnet",
-      title: "Shard Magnet +",
-      description: "Pull nearby shards toward you from a wider radius.",
+      id: "magnetVoltage",
+      title: "Magnet Voltage",
+      rarity: "common",
+      description: "Pull shards from farther away while hazards escalate.",
       apply(game) {
         game.stats.magnet += 34;
+        game.stats.hazardIntensity += 0.035;
       }
     },
     {
-      id: "scoreBoost",
-      title: "Score Multiplier +",
-      description: "Increase shard and floor clear scoring.",
+      id: "shardFutures",
+      title: "Shard Futures",
+      rarity: "common",
+      description: "Shards pay more points, and floors gain pressure.",
       apply(game) {
-        game.stats.scoreBoost += 0.16;
+        game.stats.shardValueBoost += 0.16;
+        game.stats.hazardIntensity += 0.045;
       }
     },
     {
-      id: "comboCapacitor",
-      title: "Combo Capacitor",
-      rarity: "rare",
-      description: "Combo lasts longer and scores a little harder.",
+      id: "comboBattery",
+      title: "Combo Battery",
+      rarity: "common",
+      description: "Combos last longer and score harder, but hunters speed up.",
       apply(game) {
-        game.stats.comboWindow += 0.38;
-        game.stats.scoreBoost += 0.08;
+        game.stats.comboWindow += 0.2;
+        game.stats.comboPayout += 0.08;
+        game.stats.enemyHaste += 0.03;
       }
     },
     {
-      id: "phaseDash",
-      title: "Phase Dash",
-      rarity: "rare",
-      description: "Dash farther, recharge faster, and gain a touch more hit invulnerability.",
+      id: "portalContract",
+      title: "Portal Contract",
+      rarity: "common",
+      description: "The portal opens sooner and quick exits pay more. Enemies react faster.",
       canOffer(game) {
-        return game.stats.dashCooldown > 0.5;
+        return game.stats.portalFast < 5.4;
       },
       apply(game) {
-        game.stats.dashDistance += 1;
-        game.stats.dashCooldown = Math.max(0.48, game.stats.dashCooldown - 0.16);
-        game.stats.invulnTime = Math.min(2.05, game.stats.invulnTime + 0.08);
+        game.stats.portalFast = Math.min(5.4, game.stats.portalFast + 0.75);
+        game.stats.portalRushBonus += 70;
+        game.stats.enemyHaste += 0.04;
       }
     },
     {
-      id: "emergencyProtocol",
-      title: "Emergency Protocol",
+      id: "perfectContract",
+      title: "Perfect Contract",
       rarity: "rare",
-      description: "Gain max health, heal up to two, and start future floors shielded.",
+      description: "No-hit floor clears pay a bonus. Chasers get sharper.",
       apply(game) {
-        game.stats.maxHealth += 1;
-        game.stats.floorShield = Math.min(3, game.stats.floorShield + 1);
-        game.player.maxHealth = game.stats.maxHealth;
-        game.player.hp = Math.min(game.stats.maxHealth, game.player.hp + 2);
+        game.stats.perfectBonus += 220;
+        game.stats.chaserAggro += 0.055;
+      }
+    },
+    {
+      id: "nearMissLedger",
+      title: "Near-Miss Ledger",
+      rarity: "rare",
+      description: "Skimming danger grants score, but enemy pace increases.",
+      apply(game) {
+        game.stats.nearMissBonus += 18;
+        game.stats.enemyHaste += 0.045;
+      }
+    },
+    {
+      id: "shardBloom",
+      title: "Shard Bloom",
+      rarity: "rare",
+      description: "Future floors spawn extra shards and extra hazards.",
+      apply(game) {
+        game.stats.extraShards += 2;
+        game.stats.hazardIntensity += 0.085;
+      }
+    },
+    {
+      id: "afterburnDash",
+      title: "Afterburn Dash",
+      rarity: "rare",
+      description: "Dashing can sweep nearby shards. Bombs cycle faster.",
+      apply(game) {
+        game.stats.dashTrailCollects += 1;
+        game.stats.dashCooldown = Math.max(0.56, game.stats.dashCooldown - 0.06);
+        game.stats.bombIntensity += 0.08;
       }
     },
     {
       id: "neonCrown",
       title: "Neon Crown",
       rarity: "epic",
-      description: "Huge score boost and stronger magnet pull for shard-heavy milestone floors.",
+      description: "Major score and combo payout. The tower adds heavier hazard pressure.",
       apply(game) {
-        game.stats.scoreBoost += 0.34;
-        game.stats.magnet += 46;
+        game.stats.scoreBoost += 0.3;
+        game.stats.comboPayout += 0.24;
+        game.stats.hazardIntensity += 0.08;
       }
     },
     {
-      id: "invuln",
-      title: "Invulnerability +",
-      description: "Stay invulnerable longer after taking a hit.",
+      id: "comboCompression",
+      title: "Combo Compression",
+      rarity: "epic",
+      description: "Combos score much harder but expire quickly.",
       canOffer(game) {
-        return game.stats.invulnTime < 1.95;
+        return game.stats.comboWindow > 0.9;
       },
       apply(game) {
-        game.stats.invulnTime = Math.min(1.95, game.stats.invulnTime + 0.18);
+        game.stats.comboPayout += 0.55;
+        game.stats.comboWindow = Math.max(0.84, game.stats.comboWindow - 0.25);
+        game.stats.enemyHaste += 0.04;
       }
     },
     {
-      id: "hitbox",
-      title: "Smaller Hitbox",
-      description: "Reduce your damage radius while keeping the same glow.",
-      canOffer(game) {
-        return game.stats.hitboxScale > 0.68;
-      },
+      id: "milestoneDividend",
+      title: "Milestone Dividend",
+      rarity: "epic",
+      description: "Milestone floors pay better and carry more shards, with denser layouts.",
       apply(game) {
-        game.stats.hitboxScale = Math.max(0.68, game.stats.hitboxScale - 0.06);
+        game.stats.milestoneReward += 0.35;
+        game.stats.extraShards += 1;
+        game.stats.hazardIntensity += 0.06;
       }
     },
     {
-      id: "enemySlow",
-      title: "Slow Enemies",
-      description: "Enemy movement and hazard timing ease slightly.",
-      canOffer(game) {
-        return game.stats.enemySlow < 0.36;
-      },
+      id: "redlineTower",
+      title: "Redline Tower",
+      rarity: "overclocked",
+      description: "Huge score potential. Chasers and hazards surge immediately.",
       apply(game) {
-        game.stats.enemySlow = Math.min(0.36, game.stats.enemySlow + 0.055);
+        game.stats.scoreBoost += 0.55;
+        game.stats.comboPayout += 0.18;
+        game.stats.enemyHaste += 0.12;
+        game.stats.chaserAggro += 0.08;
+        game.stats.hazardIntensity += 0.14;
       }
     },
     {
-      id: "floorShield",
-      title: "Floor Shield",
-      description: "Start every floor with a shield charge.",
-      canOffer(game) {
-        return game.stats.floorShield < 3;
-      },
+      id: "allShardMandate",
+      title: "All-Shard Mandate",
+      rarity: "overclocked",
+      description: "Clearing every shard before escape pays big. Bombs and lasers intensify.",
       apply(game) {
-        game.stats.floorShield += 1;
-      }
-    },
-    {
-      id: "portalFast",
-      title: "Portal Opens Faster",
-      description: "Reduce the survival timer on future floors.",
-      canOffer(game) {
-        return game.stats.portalFast < 8;
-      },
-      apply(game) {
-        game.stats.portalFast = Math.min(8, game.stats.portalFast + 1.35);
+        game.stats.allShardBonus += 420;
+        game.stats.shardValueBoost += 0.14;
+        game.stats.bombIntensity += 0.1;
+        game.stats.hazardIntensity += 0.12;
       }
     }
   ];
@@ -1776,11 +1919,21 @@
       magnet: 76,
       scoreBoost: 0,
       comboWindow: 1.55,
-      invulnTime: 0.95,
-      hitboxScale: 1,
-      enemySlow: 0,
-      floorShield: 0,
-      portalFast: 0
+      comboPayout: 0,
+      shardValueBoost: 0,
+      enemyHaste: 0,
+      hazardIntensity: 0,
+      bombIntensity: 0,
+      portalFast: 0,
+      runPressure: 0,
+      extraShards: 0,
+      perfectBonus: 0,
+      allShardBonus: 0,
+      portalRushBonus: 0,
+      nearMissBonus: 0,
+      milestoneReward: 0,
+      chaserAggro: 0,
+      dashTrailCollects: 0
     };
   }
 
@@ -1803,6 +1956,7 @@
       this.dashMeter = document.getElementById("dashMeter");
       this.comboMeter = document.getElementById("comboMeter");
       this.hudMulti = document.getElementById("hudMulti");
+      this.fullscreenBtn = document.getElementById("fullscreenBtn");
 
       this.store = new SafeStore();
       this.settings = {
@@ -1835,6 +1989,9 @@
       this.shardsCollectedRun = 0;
       this.highestCombo = 0;
       this.chosenUpgrades = [];
+      this.floorHits = 0;
+      this.portalOpenAge = 0;
+      this.nearMissCooldown = 0;
       this.banner = null;
       this.lastFrame = performance.now();
       this.time = 0;
@@ -1849,6 +2006,12 @@
       this.lastMode = "main";
 
       this.screen.addEventListener("click", (event) => this.onScreenClick(event));
+      this.fullscreenBtn?.addEventListener("click", () => {
+        this.audio.unlock();
+        this.audio.click();
+        this.toggleFullscreen();
+      });
+      document.addEventListener("fullscreenchange", () => this.updateFullscreenButton());
       window.addEventListener("resize", () => this.resize());
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && this.state === "playing") this.setState("paused");
@@ -1857,6 +2020,7 @@
       this.resize();
       this.renderScreen();
       this.syncOverlays();
+      this.updateFullscreenButton();
       this.autoStartFromUrlMode();
       requestAnimationFrame((now) => this.loop(now));
     }
@@ -1881,7 +2045,7 @@
       this.viewX = (this.cssW - WORLD_W * this.viewScale) / 2;
       this.viewY = (this.cssH - WORLD_H * this.viewScale) / 2;
       if (this.cssW <= 720 && this.cssH > this.cssW * 1.1) {
-        this.viewY = Math.max(48, Math.min(this.viewY, this.cssH * 0.09));
+        this.viewY = Math.max(38, Math.min(this.viewY, this.cssH * 0.065));
       }
     }
 
@@ -1928,6 +2092,9 @@
       this.shardsCollectedRun = 0;
       this.highestCombo = 0;
       this.chosenUpgrades = [];
+      this.floorHits = 0;
+      this.portalOpenAge = 0;
+      this.nearMissCooldown = 0;
       this.banner = null;
       this.createFloor();
       this.player.resetForRun(this.floor.spawn);
@@ -1942,21 +2109,47 @@
       }
       this.comboTimer = 0;
       this.comboCount = 0;
+      this.floorHits = 0;
+      this.portalOpenAge = 0;
       if (this.floor.milestone) {
         this.showBanner("MILESTONE FLOOR", COLORS.yellow, 1.35);
+      } else if (this.floorNumber === 1) {
+        this.showBanner("FLOOR 1", COLORS.cyan, 1.05);
       }
     }
 
     completeFloor() {
       if (this.state !== "playing") return;
-      const floorBonus = Math.floor((85 + this.floorNumber * 24) * this.floor.rewardMultiplier * this.currentScoreMultiplier());
+      const baseFloorBonus = Math.floor((85 + this.floorNumber * 24) * this.floor.rewardMultiplier * this.currentScoreMultiplier());
+      let extraBonus = 0;
+      const bonusNotes = [];
+      if (this.floorHits === 0 && this.stats.perfectBonus > 0) {
+        const value = Math.floor(this.stats.perfectBonus * this.floor.rewardMultiplier);
+        extraBonus += value;
+        bonusNotes.push("PERFECT");
+      }
+      if (this.floor.allShardsBeforeOpen && this.stats.allShardBonus > 0) {
+        const value = Math.floor(this.stats.allShardBonus * this.floor.rewardMultiplier);
+        extraBonus += value;
+        bonusNotes.push("ALL SHARDS");
+      }
+      if (this.portalOpenAge > 0 && this.portalOpenAge < 4 && this.stats.portalRushBonus > 0) {
+        extraBonus += Math.floor(this.stats.portalRushBonus);
+        bonusNotes.push("FAST EXIT");
+      }
+      const floorBonus = baseFloorBonus + extraBonus;
       if (this.scoreEnabled) {
         this.score += floorBonus;
         this.particles.addText(`+${floorBonus}`, this.player.x, this.player.y - 42, COLORS.yellow);
+        if (bonusNotes.length) {
+          this.particles.addText(bonusNotes.join(" + "), this.player.x, this.player.y - 66, COLORS.green);
+        }
       }
       this.particles.burst(this.player.x, this.player.y, COLORS.green, 34, 260, 4);
+      this.particles.ring(this.player.x, this.player.y, COLORS.green, 98);
       this.audio.portal();
       this.addShake(10);
+      this.stats.runPressure += 1;
       this.pendingUpgrades = this.rollUpgrades();
       this.setState("upgrades");
     }
@@ -1994,8 +2187,39 @@
       this.banner = { text, color, life: duration, maxLife: duration };
     }
 
+    enemySpeedFactor() {
+      return 1 + clamp(this.floorNumber * 0.026 + this.stats.runPressure * 0.018 + this.stats.enemyHaste, 0, 0.9);
+    }
+
+    hazardSpeedFactor() {
+      return 1 + clamp(this.floorNumber * 0.018 + this.stats.runPressure * 0.014 + this.stats.hazardIntensity + this.stats.bombIntensity * 0.35, 0, 0.82);
+    }
+
+    chaserPredictionLead() {
+      return clamp((this.floorNumber - 3) * 0.018 + this.stats.chaserAggro * 0.55, 0, 0.42);
+    }
+
     currentScoreMultiplier() {
-      return 1 + this.stats.scoreBoost + Math.min(3.5, this.comboCount * 0.1);
+      return 1 + this.stats.scoreBoost + Math.min(4.4, this.comboCount * 0.1 * (1 + this.stats.comboPayout));
+    }
+
+    toggleFullscreen() {
+      if (!document.fullscreenEnabled) {
+        this.showBanner("FULLSCREEN UNAVAILABLE", COLORS.dim, 0.95);
+        return;
+      }
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.();
+      } else {
+        document.documentElement.requestFullscreen?.().catch(() => {
+          this.showBanner("FULLSCREEN BLOCKED", COLORS.dim, 0.95);
+        });
+      }
+    }
+
+    updateFullscreenButton() {
+      if (!this.fullscreenBtn) return;
+      this.fullscreenBtn.textContent = document.fullscreenElement ? "Exit Fullscreen" : "Fullscreen";
     }
 
     rollUpgrades() {
@@ -2006,6 +2230,7 @@
       while (picks.length < 3 && candidates.length) {
         const totalWeight = candidates.reduce((sum, upgrade) => {
           const rarity = upgrade.rarity || "common";
+          if (rarity === "overclocked") return sum + 0.055;
           if (rarity === "epic") return sum + 0.14;
           if (rarity === "rare") return sum + 0.36;
           return sum + 1;
@@ -2014,7 +2239,7 @@
         let idx = 0;
         for (let i = 0; i < candidates.length; i += 1) {
           const rarity = candidates[i].rarity || "common";
-          const weight = rarity === "epic" ? 0.14 : rarity === "rare" ? 0.36 : 1;
+          const weight = rarity === "overclocked" ? 0.055 : rarity === "epic" ? 0.14 : rarity === "rare" ? 0.36 : 1;
           roll -= weight;
           if (roll <= 0) {
             idx = i;
@@ -2048,16 +2273,21 @@
       }
       if (this.state === "playing") {
         this.runTime += dt;
+        this.nearMissCooldown = Math.max(0, this.nearMissCooldown - dt);
         this.floor.timer = Math.max(0, this.floor.timer - dt);
         if (this.floor.timer <= 0 && !this.floor.portal.open) {
           this.floor.portal.open = true;
           this.floor.portal.justOpened = true;
+          this.floor.allShardsBeforeOpen = this.floor.shards.every((shard) => shard.collected);
+          this.portalOpenAge = 0;
           this.audio.portal();
           this.addShake(8);
           this.showBanner("PORTAL OPEN", COLORS.green, 1.2);
           this.particles.burst(this.floor.portal.x, this.floor.portal.y, COLORS.green, 38, 260, 4);
+          this.particles.ring(this.floor.portal.x, this.floor.portal.y, COLORS.green, 110);
           this.particles.addText("PORTAL OPEN", this.floor.portal.x, this.floor.portal.y - 42, COLORS.green);
         }
+        if (this.floor.portal.open) this.portalOpenAge += dt;
 
         this.player.update(dt, this.floor, this.input);
         this.updateShards(dt);
@@ -2095,7 +2325,8 @@
         shard.x += shard.vx * dt;
         shard.y += shard.vy * dt;
 
-        if (distSq(shard.x, shard.y, player.x, player.y) <= sqr(player.radius + shard.r + 4)) {
+        const sweep = this.stats.dashTrailCollects > 0 && player.dashTimer > 0 ? 34 + this.stats.dashTrailCollects * 6 : 0;
+        if (distSq(shard.x, shard.y, player.x, player.y) <= sqr(player.radius + shard.r + 4 + sweep)) {
           this.collectShard(shard);
         }
       }
@@ -2116,9 +2347,13 @@
       if (this.comboCount >= 3) {
         const comboColor = this.comboCount >= 8 ? COLORS.pink : COLORS.cyan;
         this.particles.burst(this.player.x, this.player.y, comboColor, 5 + Math.floor(comboPower / 2), 140 + comboPower * 8, 2.2);
+        this.particles.ring(this.player.x, this.player.y, comboColor, 34 + comboPower * 5);
         this.addShake(Math.min(5.5, 1.2 + this.comboCount * 0.25));
         if (this.comboCount === 3 || this.comboCount % 5 === 0) {
           this.particles.addText(`COMBO x${this.comboCount}`, this.player.x, this.player.y - 38, comboColor);
+        }
+        if (this.comboCount === 4 || this.comboCount % 6 === 0) {
+          this.audio.combo(this.comboCount);
         }
       }
       this.audio.collect();
@@ -2127,9 +2362,30 @@
     updateEnemies(dt) {
       for (const enemy of this.floor.enemies) {
         enemy.update(dt, this, this.floor);
-        if (enemy.canDamage() && enemy.collides(this.player)) {
+        if (enemy.canDamage() && enemy.collides(this.player, this)) {
           this.player.hit();
+        } else if (enemy.canDamage()) {
+          this.tryNearMiss(enemy);
         }
+      }
+    }
+
+    tryNearMiss(enemy) {
+      if (this.stats.nearMissBonus <= 0 || this.nearMissCooldown > 0 || !this.scoreEnabled) return;
+      let distance;
+      if (enemy instanceof LaserGate && enemy.isActive(this)) {
+        distance = pointToSegmentDistance(this.player.x, this.player.y, enemy.ax, enemy.ay, enemy.bx, enemy.by) - this.player.hitRadius;
+      } else if (enemy instanceof BombNode && enemy.state(this) === "explode") {
+        distance = Math.hypot(this.player.x - enemy.x, this.player.y - enemy.y) - enemy.blastRadius - this.player.hitRadius;
+      } else {
+        distance = Math.hypot(this.player.x - enemy.x, this.player.y - enemy.y) - (enemy.radius + this.player.hitRadius);
+      }
+      if (distance > 0 && distance < 18) {
+        const points = Math.floor(this.stats.nearMissBonus * this.currentScoreMultiplier());
+        this.score += points;
+        this.nearMissCooldown = 0.42;
+        this.particles.addText(`NEAR +${points}`, this.player.x, this.player.y - 34, COLORS.cyan);
+        this.particles.trail(this.player.x, this.player.y, COLORS.cyan, 4);
       }
     }
 
@@ -2160,7 +2416,7 @@
       this.tutorial.textContent = text;
       this.tutorial.classList.remove("hidden");
 
-      if (this.floorNumber > 1 || this.runTime > 28) {
+      if (this.floorNumber > 1 || this.runTime > 60) {
         this.tutorialSeen = true;
         this.store.setBool(STORAGE_KEYS.tutorialSeen, true);
         this.tutorial.classList.add("hidden");
@@ -2207,6 +2463,7 @@
       const button = event.target.closest("button");
       if (!button) return;
       this.audio.unlock();
+      this.audio.click();
 
       const action = button.dataset.action;
       const upgrade = button.dataset.upgrade;
@@ -2234,7 +2491,9 @@
         this.setState(this.previousScreenState === "settings" ? "title" : this.previousScreenState);
       } else if (action === "resume") this.setState("playing");
       else if (action === "title") this.goToTitle();
+      else if (action === "home") window.location.href = "index.html";
       else if (action === "restart") this.startRun(this.lastMode);
+      else if (action === "copy-daily") this.copyDailyResult(button);
     }
 
     goToTitle() {
@@ -2259,6 +2518,56 @@
       }
       this.saveSettings();
       this.renderScreen();
+    }
+
+    dailyResultText() {
+      const date = this.seed.startsWith("daily-") ? this.seed.replace("daily-", "") : todaySeedString().replace("daily-", "");
+      return [
+        `ONE MORE FLOOR Daily ${date}`,
+        `Score: ${this.scoreEnabled ? formatNumber(this.score) : "Practice"}`,
+        `Floor: ${this.floorNumber}`,
+        `Floors cleared: ${Math.max(0, this.floorNumber - 1)}`,
+        `Shards: ${this.shardsCollectedRun}`,
+        `Highest combo: x${this.highestCombo}`,
+        `Seed: ${this.seed}`,
+        "Play: https://javiersanchz.github.io/one-more-floor/"
+      ].join("\n");
+    }
+
+    copyDailyResult(button) {
+      const text = this.dailyResultText();
+      const done = () => {
+        button.textContent = "Copied";
+        this.showBanner("RESULT COPIED", COLORS.green, 0.9);
+      };
+      const fail = () => {
+        button.textContent = "Copy Failed";
+        this.showBanner("COPY FAILED", COLORS.red, 0.9);
+      };
+
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => this.copyDailyResultFallback(text, done, fail));
+      } else {
+        this.copyDailyResultFallback(text, done, fail);
+      }
+    }
+
+    copyDailyResultFallback(text, done, fail) {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(area);
+        if (ok) done();
+        else fail();
+      } catch (_err) {
+        fail();
+      }
     }
 
     renderScreen() {
@@ -2341,7 +2650,7 @@
             <button class="btn primary" data-action="resume" type="button">Resume</button>
             <button class="btn" data-action="settings" type="button">Settings</button>
             <button class="btn danger" data-action="restart" type="button">Restart Run</button>
-            <button class="btn" data-action="title" type="button">Title Screen</button>
+            <button class="btn" data-action="home" type="button">Home</button>
           </div>
         </section>
       `;
@@ -2351,9 +2660,10 @@
       const cards = this.pendingUpgrades
         .map((upgrade) => {
           const rarity = upgrade.rarity || "common";
+          const rarityLabel = rarity === "overclocked" ? "Overclocked" : rarity.charAt(0).toUpperCase() + rarity.slice(1);
           return `
           <button class="upgrade-card ${rarity}" data-upgrade="${upgrade.id}" type="button">
-            <em class="rarity ${rarity}">${rarity}</em>
+            <em class="rarity ${rarity}">${rarityLabel}</em>
             <strong>${upgrade.title}</strong>
             <span>${upgrade.description}</span>
           </button>`;
@@ -2372,9 +2682,13 @@
     gameOverMarkup() {
       const scoreText = this.scoreEnabled ? formatNumber(this.score) : "Practice";
       const floorsCleared = Math.max(0, this.floorNumber - 1);
+      const dailyButton = this.mode === "daily" ? '<button class="btn" data-action="copy-daily" type="button">Copy Daily Result</button>' : "";
       const chosen = this.chosenUpgrades.length
         ? this.chosenUpgrades
-            .map((upgrade) => `${upgrade.title} (${upgrade.rarity.toUpperCase()})`)
+            .map((upgrade) => {
+              const label = upgrade.rarity === "overclocked" ? "OVERCLOCKED" : upgrade.rarity.toUpperCase();
+              return `${upgrade.title} (${label})`;
+            })
             .join(", ")
         : "None";
       return `
@@ -2402,7 +2716,8 @@
             <button class="btn primary" data-action="restart" type="button">Play Again</button>
             <button class="btn" data-action="start-main" type="button">New Main Run</button>
             <button class="btn" data-action="start-daily" type="button">Daily Seed</button>
-            <button class="btn" data-action="title" type="button">Title Screen</button>
+            ${dailyButton}
+            <button class="btn" data-action="home" type="button">Home</button>
           </div>
           <p class="hint">Press R to restart this mode.</p>
         </section>
@@ -2535,7 +2850,7 @@
       this.drawPortal(ctx);
 
       for (const enemy of this.floor.enemies) {
-        enemy.draw(ctx, this.time);
+        enemy.draw(ctx, this.time, this);
       }
 
       this.player.draw(ctx, this.time);

@@ -10,7 +10,7 @@ Optional prepared custom domain:
 
 - `https://one-more-floor.js.org/`
 
-The JS.ORG domain is prepared in documentation and metadata, but it will only work after JS.ORG approves the subdomain and DNS is active. The deployable custom-domain file is currently stored as `CNAME.jsorg` instead of root `CNAME` because enabling root `CNAME` before JS.ORG approval makes GitHub Pages redirect the working project URL to an inactive domain.
+The JS.ORG domain is prepared in documentation only, but it will only work after JS.ORG approves the subdomain and DNS is active. The deployable custom-domain file is currently stored as `CNAME.jsorg` instead of root `CNAME` because enabling root `CNAME` before JS.ORG approval makes GitHub Pages redirect the working project URL to an inactive domain. Live metadata, canonical URLs, Open Graph images, robots, and sitemap currently point to the GitHub Pages URL.
 
 ## Play
 
@@ -49,17 +49,19 @@ You can also open `index.html` directly in a modern browser, but the local serve
 
 ## Game features
 
-- Endless neon tower with compact 25-35 second arenas
+- Endless neon tower with compact 19-32 second arenas that tighten over time
 - Procedural floor layouts, obstacles, shards, enemies, hazards, and portals
-- Smarter Chaser enemies with lightweight navigation around obstacles
+- Smarter Chaser enemies with cached navigation, prediction, steering, and stuck recovery
 - Daily seed challenge based on the current local date
 - Practice mode with score disabled
-- Upgrade cards after each cleared floor
-- Common, Rare, and Epic upgrade labels
+- Risk/reward upgrade cards after each cleared floor, with no healing, shield, protection, enemy-slow, or hitbox-forgiveness upgrades
+- Common, Rare, Epic, and rare Overclocked upgrade labels
 - Milestone floors every 5 floors with stronger visuals and higher rewards
-- Combo feedback, portal-open pulse, particles, screen shake, and synthesized WebAudio effects
+- Global difficulty scaling: enemy speed, enemy count, chaser aggression, hazards, bomb warning, laser uptime, layout density, and rewards increase as floors are cleared
+- Strong combo feedback, portal-open pulse, fullscreen button, particles, screen shake, and synthesized WebAudio effects
 - Best score, best floor, and settings saved with safe `localStorage` fallbacks
 - Game-over run summary with shards collected, highest combo, floors cleared, chosen upgrades, mode, and seed
+- Daily mode includes a copy-result button for sharing runs
 
 ## Website structure
 
@@ -71,7 +73,8 @@ You can also open `index.html` directly in a modern browser, but the local serve
 - `.nojekyll` - disables Jekyll processing
 - `CNAME.jsorg` - prepared JS.ORG custom domain target; rename to `CNAME` only after approval
 - `robots.txt` and `sitemap.xml` - crawler hints
-- `preview.svg` - local social preview image
+- `preview.png` - 1200x630 social preview image used by live metadata
+- `preview.svg` - fallback local social preview image
 - `DEPLOY.md` - deployment guide
 
 ## Known limitations

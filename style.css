@@ -572,11 +572,35 @@ body.site-page::after {
   pointer-events: auto;
 }
 
-.game-topbar a {
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.game-topbar a,
+.topbar-button {
   color: var(--cyan);
   text-decoration: none;
   font-size: 0.82rem;
   font-weight: 900;
+}
+
+.topbar-button {
+  min-height: 28px;
+  border: 1px solid rgba(54, 245, 255, 0.28);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: rgba(54, 245, 255, 0.06);
+  cursor: pointer;
+}
+
+.topbar-button:hover,
+.topbar-button:focus-visible {
+  color: #06101f;
+  background: var(--cyan);
+  outline: none;
 }
 
 .game-topbar strong {
@@ -921,6 +945,15 @@ h3 {
     rgba(13, 11, 34, 0.96);
 }
 
+.upgrade-card.overclocked {
+  border-color: rgba(255, 85, 114, 0.72);
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255, 85, 114, 0.22), transparent 36%),
+    radial-gradient(circle at 100% 88%, rgba(255, 230, 109, 0.18), transparent 34%),
+    rgba(18, 9, 24, 0.97);
+  box-shadow: 0 0 22px rgba(255, 85, 114, 0.12), inset 0 0 24px rgba(255, 230, 109, 0.04);
+}
+
 .rarity {
   display: inline-block;
   margin-bottom: 10px;
@@ -943,6 +976,11 @@ h3 {
 .rarity.epic {
   color: var(--pink);
   border-color: rgba(255, 61, 242, 0.48);
+}
+
+.rarity.overclocked {
+  color: var(--red);
+  border-color: rgba(255, 85, 114, 0.58);
 }
 
 .upgrade-card strong {
@@ -1184,10 +1222,11 @@ h3 {
 
   .game-topbar {
     top: max(4px, env(safe-area-inset-top));
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr auto;
     width: calc(100vw - 8px);
-    min-height: 32px;
-    padding: 5px 7px;
+    min-height: 30px;
+    gap: 8px;
+    padding: 4px 6px;
   }
 
   .game-topbar strong {
@@ -1203,8 +1242,22 @@ h3 {
     font-size: 0.72rem;
   }
 
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .topbar-button {
+    min-height: 24px;
+    padding: 3px 6px;
+    font-size: 0.68rem;
+  }
+
   .game-page .hud {
-    top: calc(max(4px, env(safe-area-inset-top)) + 36px);
+    top: calc(max(3px, env(safe-area-inset-top)) + 32px);
+  }
+
+  .game-page .screen-layer {
+    padding-top: calc(max(8px, env(safe-area-inset-top)) + 36px);
   }
 
   .panel {
@@ -1228,6 +1281,10 @@ h3 {
 
   .hud-row {
     gap: 4px;
+  }
+
+  .hud-row.lower {
+    margin-top: 4px;
   }
 
   .hud-pill,
@@ -1329,6 +1386,18 @@ h3 {
   .meter-wrap {
     width: min(37vw, 128px);
     min-width: 82px;
+  }
+
+  .game-topbar strong {
+    display: none;
+  }
+
+  .game-topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar-actions {
+    justify-content: space-between;
   }
 
   .health {

@@ -8,13 +8,13 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="ONE MORE FLOOR">
     <meta property="og:description" content="Climb. Dash. Survive. One more floor. A fast neon arcade roguelite playable instantly in the browser.">
-    <meta property="og:url" content="https://one-more-floor.js.org/">
-    <meta property="og:image" content="https://one-more-floor.js.org/preview.svg">
+    <meta property="og:url" content="https://javiersanchz.github.io/one-more-floor/">
+    <meta property="og:image" content="https://javiersanchz.github.io/one-more-floor/preview.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="ONE MORE FLOOR">
     <meta name="twitter:description" content="A fast neon arcade roguelite with procedural floors, daily seeds, upgrades, and smarter enemies.">
-    <meta name="twitter:image" content="https://one-more-floor.js.org/preview.svg">
-    <link rel="canonical" href="https://one-more-floor.js.org/">
+    <meta name="twitter:image" content="https://javiersanchz.github.io/one-more-floor/preview.png">
+    <link rel="canonical" href="https://javiersanchz.github.io/one-more-floor/">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050712'/%3E%3Cpath d='M32 6 56 32 32 58 8 32Z' fill='none' stroke='%2336f5ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23ff3df2'/%3E%3C/svg%3E">
     <title>ONE MORE FLOOR - Neon Arcade Roguelite</title>
     <link rel="stylesheet" href="style.css">
@@ -28,7 +28,6 @@
       </a>
       <nav class="site-nav">
         <a href="#how">How to Play</a>
-        <a href="#tower">Tower</a>
         <a href="#daily">Daily</a>
         <a class="nav-play" href="play.html">Play</a>
       </nav>
@@ -44,7 +43,7 @@
           <div class="hero-actions">
             <a class="btn primary" href="play.html">Play Now</a>
             <a class="btn" href="play.html?mode=daily">Daily Run</a>
-            <a class="text-link" href="play.html?mode=practice">Practice Mode</a>
+            <a class="text-link" href="#how">How to Play</a>
           </div>
           <div class="hero-facts" aria-label="Game highlights">
             <span>Keyboard + mobile</span>
@@ -73,23 +72,23 @@
       <section id="how" class="content-band">
         <div class="section-heading">
           <p class="eyebrow">How to Play</p>
-          <h2>Short floors. Sharp decisions.</h2>
+          <h2>Collect shards. Survive. Enter the portal.</h2>
         </div>
         <div class="feature-grid">
           <article class="feature-card">
             <span class="card-index">01</span>
-            <h3>Survive the timer</h3>
-            <p>Dodge hunters, lasers, bombs, and orbiting threats until the portal tears open.</p>
+            <h3>Move and dash</h3>
+            <p>Use WASD or arrows, then dash through danger with Space. Mobile players get a joystick and dash button.</p>
           </article>
           <article class="feature-card">
             <span class="card-index">02</span>
             <h3>Chain shards</h3>
-            <p>Collect fast to build combo pressure and squeeze more score out of every floor.</p>
+            <p>Grab shards quickly to build combo value while smarter enemies hunt through the arena.</p>
           </article>
           <article class="feature-card">
             <span class="card-index">03</span>
-            <h3>Choose upgrades</h3>
-            <p>Pick from common, rare, and epic upgrades after each clear to bend the run your way.</p>
+            <h3>Take the risk</h3>
+            <p>Choose score-focused upgrades after each floor. More reward means more pressure.</p>
           </article>
         </div>
       </section>
@@ -98,12 +97,12 @@
         <div>
           <p class="eyebrow">Survive the Tower</p>
           <h2>Procedural neon arenas built for one more attempt.</h2>
-          <p>Every floor reshuffles walls, shards, hazards, and portal placement. Milestone floors every five levels glow harder and pay better.</p>
+          <p>Every floor reshuffles walls, shards, hazards, and portal placement. The tower escalates after every clear, and milestone floors every five levels glow harder and pay better.</p>
         </div>
         <div class="stat-stack">
-          <div><strong>25-35s</strong><span>compact arena rounds</span></div>
+          <div><strong>19-32s</strong><span>escalating arena rounds</span></div>
           <div><strong>5+</strong><span>enemy and hazard types</span></div>
-          <div><strong>12+</strong><span>upgrade paths</span></div>
+          <div><strong>Risk</strong><span>reward upgrades only</span></div>
         </div>
       </section>
 
@@ -128,19 +127,6 @@
         </div>
       </section>
 
-      <section class="split-section">
-        <div>
-          <p class="eyebrow">Upgrade Your Run</p>
-          <h2>Pick one card. Change the next floor.</h2>
-          <p>Move faster, dash farther, magnetize shards, stretch combo windows, shield new floors, or chase a rare scoring engine.</p>
-        </div>
-        <div class="rarity-stack" aria-label="Upgrade rarities">
-          <span class="rarity">Common</span>
-          <span class="rarity rare">Rare</span>
-          <span class="rarity epic">Epic</span>
-        </div>
-      </section>
-
       <section id="daily" class="content-band daily-band">
         <div class="section-heading">
           <p class="eyebrow">Daily Challenge</p>
@@ -150,22 +136,14 @@
         <a class="btn primary" href="play.html?mode=daily">Run Today's Seed</a>
       </section>
 
-      <section class="content-band">
-        <div class="section-heading">
-          <p class="eyebrow">Instant Browser Play</p>
-          <h2>Static, fast, and ready for GitHub Pages.</h2>
-          <p>ONE MORE FLOOR runs fully in the browser with Canvas, CSS, JavaScript, localStorage, and WebAudio. No external assets. No trackers. No build step.</p>
-        </div>
-      </section>
-
       <section class="final-cta">
         <p class="eyebrow">The portal is open</p>
         <h2>Climb until the tower says no.</h2>
         <div class="hero-actions">
           <a class="btn primary" href="play.html">Play Now</a>
-          <a class="btn" href="play.html?mode=practice">Practice First</a>
+          <a class="btn" href="play.html?mode=daily">Daily Run</a>
         </div>
-        <p class="hint">Fallback public URL: https://javiersanchz.github.io/one-more-floor/</p>
+        <p class="hint">No install. Keyboard and mobile support. Built for GitHub Pages.</p>
       </section>
     </main>
 
@@ -173,5 +151,57 @@
       <span>ONE MORE FLOOR</span>
       <span>Playable locally and on GitHub Pages.</span>
     </footer>
+    <script>
+      (() => {
+        const canvas = document.getElementById("landingCanvas");
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (!canvas || reduced) return;
+        const ctx = canvas.getContext("2d");
+        const particles = Array.from({ length: 58 }, (_, i) => ({
+          x: Math.random(),
+          y: Math.random(),
+          z: 0.35 + Math.random() * 0.9,
+          drift: 0.25 + Math.random() * 0.8,
+          phase: i * 0.37
+        }));
+        let w = 1;
+        let h = 1;
+        let dpr = 1;
+        const resize = () => {
+          w = window.innerWidth;
+          h = window.innerHeight;
+          dpr = Math.min(2, window.devicePixelRatio || 1);
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          canvas.style.width = `${w}px`;
+          canvas.style.height = `${h}px`;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        const draw = (time) => {
+          const t = time * 0.001;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          ctx.globalCompositeOperation = "lighter";
+          for (const p of particles) {
+            const x = ((p.x * w + Math.sin(t * p.drift + p.phase) * 22) % w + w) % w;
+            const y = ((p.y * h + t * 18 * p.z) % h + h) % h;
+            const r = 1.2 + p.z * 1.9;
+            const grd = ctx.createRadialGradient(x, y, 0, x, y, r * 7);
+            grd.addColorStop(0, `rgba(54,245,255,${0.42 * p.z})`);
+            grd.addColorStop(0.42, `rgba(255,61,242,${0.18 * p.z})`);
+            grd.addColorStop(1, "rgba(54,245,255,0)");
+            ctx.fillStyle = grd;
+            ctx.beginPath();
+            ctx.arc(x, y, r * 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = "source-over";
+          requestAnimationFrame(draw);
+        };
+        window.addEventListener("resize", resize, { passive: true });
+        resize();
+        requestAnimationFrame(draw);
+      })();
+    </script>
   </body>
 </html>

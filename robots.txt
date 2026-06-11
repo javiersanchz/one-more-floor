@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://one-more-floor.js.org/sitemap.xml
+Sitemap: https://javiersanchz.github.io/one-more-floor/sitemap.xml
